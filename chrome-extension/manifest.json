@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "跨平台收藏夾管家",
+  "version": "1.0.0",
+  "description": "將新增的 Chrome 書籤自動送交收藏夾管家 Agent 摘要整理。",
+  "permissions": [
+    "bookmarks",
+    "notifications",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

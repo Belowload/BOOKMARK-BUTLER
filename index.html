@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨平台收藏夾管家</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><polygon points='8.5,2 15.5,2 14,6.5 10,6.5' fill='%2360a5fa'/><polygon points='10,7.5 14,7.5 15.8,17.5 12,22 8.2,17.5' fill='%232563eb'/><polygon points='12,7.5 14,7.5 15.8,17.5 12,22' fill='%231d4ed8'/></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: radial-gradient(circle at top, #1e293b 0, #0f172a 42%, #020617 100%); }
+    .card-enter { animation: cardEnter 420ms ease-out both; }
+    .card-remove { opacity: 0; transform: translateX(28px) scale(.98); transition: all 320ms ease-in; }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+      .logo-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tie-icon {
+    color: #2563eb;
+    filter: drop-shadow(0 2px 4px rgba(37, 99, 235, 0.2));
+    animation: gentle-nod 3s ease-in-out infinite alternate;
+}
+
+@keyframes gentle-nod {
+    0% { transform: translateY(0) rotate(0deg); }
+    100% { transform: translateY(-2px) rotate(2deg); }
+}
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 antialiased">
+  <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+    <header class="app-header mb-6">
+  <div class="logo-container flex items-center gap-4">
+    <!-- 領帶 SVG 圖示（加上微圓角深色底座，與右圖質感更接近） -->
+    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-cyan-950/50 shadow-inner">
+      <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" class="tie-icon">
+        <!-- 領帶結 -->
+        <polygon points="8.5,2 15.5,2 14,6.5 10,6.5" fill="#60a5fa" />
+        <!-- 領帶主體 -->
+        <polygon points="10,7.5 14,7.5 15.8,17.5 12,22 8.2,17.5" fill="#2563eb" />
+        <!-- 光影摺痕 -->
+        <polygon points="12,7.5 14,7.5 15.8,17.5 12,22" fill="#1d4ed8" />
+      </svg>
+    </div>
+
+    <!-- 右側文字區：英文副標 + 中文大標題 -->
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">
+        BOOKMARK BUTLER
+      </p>
+      <h1 class="text-2xl font-bold tracking-tight text-white">
+        跨平台收藏夾管家
+      </h1>
+    </div>
+  </div>
+</header>
+
+    <section class="mb-6 overflow-hidden rounded-3xl border border-violet-300/20 bg-gradient-to-r from-violet-500/15 via-cyan-400/10 to-slate-900/60 p-5 shadow-2xl shadow-violet-950/20 sm:p-6">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="mb-1 text-xs font-bold uppercase tracking-[0.22em] text-violet-300">Smart Break</p>
+          <h2 class="text-xl font-bold text-white">🎯 模擬行事曆空檔推薦</h2>
+          <p class="mt-1 text-sm text-slate-400">告訴 Agent 你現在有多少時間，它會幫你選出剛好的內容。</p>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <label class="sr-only" for="available-minutes">空檔時間</label>
+          <select id="available-minutes" class="h-12 rounded-xl border border-white/10 bg-slate-950/70 px-4 text-sm font-semibold text-white outline-none ring-violet-400/20 focus:ring-4">
+            <option value="5">5 分鐘空檔</option>
+            <option value="15" selected>15 分鐘空檔</option>
+            <option value="30">30 分鐘空檔</option>
+          </select>
+          <button id="recommend-button" type="button" class="h-12 rounded-xl bg-violet-400 px-5 text-sm font-bold text-violet-950 shadow-lg shadow-violet-500/20 transition hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-60">
+            讓 AI 幫我挑
+          </button>
+          <button id="calendar-recommend-button" type="button" class="h-12 rounded-xl border border-emerald-300/25 bg-emerald-400/10 px-5 text-sm font-bold text-emerald-100 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-60">
+            📅 讀取真實行事曆並推薦
+          </button>
+        </div>
+      </div>
+      <div id="recommendation-result" class="mt-5"></div>
+    </section>
+
+    <section class="mb-8 rounded-3xl border border-white/10 bg-white/[0.07] p-4 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-6">
+      <form id="collect-form" class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(180px,280px)_auto]">
+        <label class="sr-only" for="url-input">網址</label>
+        <input
+          id="url-input"
+          type="url"
+          required
+          placeholder="貼上要收納的網址..."
+          class="h-12 w-full rounded-xl border border-white/10 bg-slate-950/50 px-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400/70 focus:ring-4 focus:ring-cyan-400/10"
+        />
+
+        <label class="sr-only" for="title-input">標題（選填）</label>
+        <input
+          id="title-input"
+          type="text"
+          placeholder="標題（選填）"
+          class="h-12 w-full rounded-xl border border-white/10 bg-slate-950/50 px-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400/70 focus:ring-4 focus:ring-cyan-400/10"
+        />
+
+        <button
+          id="collect-button"
+          type="submit"
+          class="h-12 min-w-28 rounded-xl bg-cyan-400 px-5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/15 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          收納
+        </button>
+      </form>
+      <p id="form-message" class="mt-3 min-h-5 text-sm text-slate-400" role="status"></p>
+    </section>
+
+    <section>
+      <div class="mb-4 flex items-end justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Inbox</p>
+          <h2 class="mt-1 text-xl font-bold text-white">未讀清單</h2>
+        </div>
+        <div id="count-badge" class="hidden rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300"></div>
+      </div>
+<!-- 狀態切換：未讀 / 已封存 -->
+<div class="mb-3 flex gap-2" role="group" aria-label="依狀態篩選">
+  <button type="button" id="tab-unread" onclick="switchStatus('unread')" aria-pressed="true"
+    class="shrink-0 rounded-full border border-cyan-300/50 bg-cyan-300/15 px-4 py-1.5 text-sm font-semibold text-cyan-100 transition">
+    未讀
+  </button>
+  <button type="button" id="tab-archived" onclick="switchStatus('archived')" aria-pressed="false"
+    class="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-white">
+    已封存
+  </button>
+</div>
+
+<!-- 原本的分類篩選列 -->
+<div id="category-filters" class="mb-5 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="依收藏分類篩選">
+</div>
+      <div id="category-filters" class="mb-5 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="依收藏分類篩選">
+        <button type="button" data-category="全部" aria-pressed="true" class="category-filter shrink-0 rounded-full border border-cyan-300/50 bg-cyan-300/15 px-4 py-2 text-sm font-semibold text-cyan-100 transition">全部</button>
+        <button type="button" data-category="休閒" aria-pressed="false" class="category-filter shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-white">休閒</button>
+        <button type="button" data-category="健康" aria-pressed="false" class="category-filter shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-white">健康</button>
+        <button type="button" data-category="財經" aria-pressed="false" class="category-filter shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-white">財經</button>
+        <button type="button" data-category="科技" aria-pressed="false" class="category-filter shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-white">科技</button>
+        <button type="button" data-category="學習" aria-pressed="false" class="category-filter shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-white">學習</button>
+        <button type="button" data-category="其他" aria-pressed="false" class="category-filter shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-white">其他</button>
+      </div>
+
+      <div id="loading-state" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="h-64 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04]"></div>
+        <div class="h-64 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04]"></div>
+        <div class="hidden h-64 animate-pulse rounded-2xl border border-white/5 bg-white/[0.04] sm:block"></div>
+      </div>
+
+      <div id="bookmarks-list" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+      <div id="empty-state" class="hidden rounded-3xl border border-dashed border-white/10 bg-white/[0.03] px-6 py-16 text-center">
+        <div class="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-emerald-400/10 text-3xl ring-1 ring-emerald-300/20">🎉</div>
+        <p class="text-lg font-bold text-white">太棒了！你的收藏夾已清空</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentStatus = "unread";
+
+const ACTIVE_TAB_CLASS = "shrink-0 rounded-full border border-cyan-300/50 bg-cyan-300/15 px-4 py-1.5 text-sm font-semibold text-cyan-100 transition";
+const INACTIVE_TAB_CLASS = "shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-sm font-semibold text-slate-400 transition hover:border-white/20 hover:text-white";
+
+function switchStatus(status) {
+    currentStatus = status;
+    const isUnread = status === "unread";
+    
+    const unreadBtn = document.getElementById("tab-unread");
+    const archivedBtn = document.getElementById("tab-archived");
+    
+    unreadBtn.className = isUnread ? ACTIVE_TAB_CLASS : INACTIVE_TAB_CLASS;
+    unreadBtn.setAttribute("aria-pressed", isUnread);
+    
+    archivedBtn.className = !isUnread ? ACTIVE_TAB_CLASS : INACTIVE_TAB_CLASS;
+    archivedBtn.setAttribute("aria-pressed", !isUnread);
+    
+    loadBookmarks(); // 呼叫你原本載入書籤的函式
+}
+    const API_BASE = "";
+
+    const elements = {
+      form: document.querySelector("#collect-form"),
+      urlInput: document.querySelector("#url-input"),
+      titleInput: document.querySelector("#title-input"),
+      collectButton: document.querySelector("#collect-button"),
+      formMessage: document.querySelector("#form-message"),
+      loading: document.querySelector("#loading-state"),
+      list: document.querySelector("#bookmarks-list"),
+      empty: document.querySelector("#empty-state"),
+      count: document.querySelector("#count-badge"),
+      categoryFilters: document.querySelector("#category-filters"),
+      availableMinutes: document.querySelector("#available-minutes"),
+      recommendButton: document.querySelector("#recommend-button"),
+      calendarRecommendButton: document.querySelector("#calendar-recommend-button"),
+      recommendationResult: document.querySelector("#recommendation-result")
+    };
+
+    function escapeHtml(value) {
+      const div = document.createElement("div");
+      div.textContent = value == null ? "" : String(value);
+      return div.innerHTML;
+    }
+
+    function splitTags(tags) {
+      if (!tags) return [];
+      return String(tags)
+        .split(",")
+        .map(tag => tag.trim())
+        .filter(Boolean);
+    }
+
+    function categoryBadge(category) {
+      const palette = {
+        "休閒": "border-amber-300/25 bg-amber-300/10 text-amber-200",
+        "健康": "border-emerald-300/25 bg-emerald-300/10 text-emerald-200",
+        "財經": "border-lime-300/25 bg-lime-300/10 text-lime-200",
+        "科技": "border-sky-300/25 bg-sky-300/10 text-sky-200",
+        "學習": "border-violet-300/25 bg-violet-300/10 text-violet-200",
+        "其他": "border-slate-400/25 bg-slate-400/10 text-slate-300"
+      };
+      const value = CATEGORIES.includes(category) ? category : "其他";
+      const color = palette[value];
+      return `<span class="border inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${color}">${escapeHtml(value)}</span>`;
+    }
+
+    const CATEGORIES = ["休閒", "健康", "財經", "科技", "學習", "其他"];
+    let selectedCategory = "全部";
+
+    function updateCategoryFilterButtons() {
+      elements.categoryFilters.querySelectorAll("[data-category]").forEach(button => {
+        const selected = button.dataset.category === selectedCategory;
+        button.setAttribute("aria-pressed", String(selected));
+        button.classList.toggle("border-cyan-300/50", selected);
+        button.classList.toggle("bg-cyan-300/15", selected);
+        button.classList.toggle("text-cyan-100", selected);
+        button.classList.toggle("border-white/10", !selected);
+        button.classList.toggle("bg-white/[0.04]", !selected);
+        button.classList.toggle("text-slate-400", !selected);
+      });
+    }
+
+    function createBookmarkCard(bookmark, index) {
+      const safeUrl = escapeHtml(bookmark.url);
+      const safeTitle = escapeHtml(bookmark.title || "未命名收藏");
+      const safeSummary = escapeHtml(bookmark.summary || "無摘要");
+      const minutes = Number.isInteger(bookmark.estimated_minutes)
+        ? bookmark.estimated_minutes
+        : 0;
+
+      const tags = splitTags(bookmark.tags)
+        .map(tag => `<span class="rounded-full border border-cyan-300/15 bg-cyan-300/10 px-2.5 py-1 text-xs text-cyan-200">${escapeHtml(tag)}</span>`)
+        .join("");
+
+      return `
+        <article class="card-enter flex min-h-64 flex-col rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-xl shadow-black/10 transition hover:-translate-y-1 hover:border-cyan-300/20 hover:bg-slate-900" style="animation-delay:${index * 55}ms" data-bookmark-id="${bookmark.id}">
+          <div class="mb-3 flex items-start justify-between gap-3">
+            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="line-clamp-2 text-lg font-bold leading-snug text-white transition hover:text-cyan-300">${safeTitle}</a>
+            ${categoryBadge(bookmark.category)}
+          </div>
+
+          <div class="mb-4 flex min-h-7 flex-wrap gap-2">
+            ${tags || `<span class="rounded-full border border-slate-600/40 bg-slate-700/40 px-2.5 py-1 text-xs text-slate-300">未分類</span>`}
+          </div>
+
+          <div class="mb-4 rounded-xl bg-slate-950/45 px-3 py-2 text-sm text-slate-200">
+            <span aria-hidden="true">⏱️</span>
+            <span class="ml-1 font-medium">${minutes} 分鐘</span>
+          </div>
+
+          <p class="mb-5 whitespace-pre-line text-sm leading-7 text-slate-300">${safeSummary}</p>
+
+          <button
+            type="button"
+            class="archive-button mt-auto h-10 w-full rounded-xl border border-emerald-300/20 bg-emerald-400/10 text-sm font-semibold text-emerald-200 transition hover:border-emerald-300/40 hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+            data-id="${bookmark.id}"
+          >
+            已看完（封存）
+          </button>
+        </article>
+      `;
+    }
+
+    function createRecommendationCard(bookmark) {
+      const safeUrl = escapeHtml(bookmark.url);
+      const safeTitle = escapeHtml(bookmark.title || "未命名收藏");
+      const safeSummary = escapeHtml(bookmark.summary || "無摘要");
+      const minutes = Number.isInteger(bookmark.estimated_minutes) ? bookmark.estimated_minutes : 0;
+      const tags = splitTags(bookmark.tags)
+        .map(tag => `<span class="rounded-full border border-violet-300/20 bg-violet-300/10 px-2.5 py-1 text-xs text-violet-100">${escapeHtml(tag)}</span>`)
+        .join("") || `<span class="rounded-full border border-slate-600/40 bg-slate-700/40 px-2.5 py-1 text-xs text-slate-300">未分類</span>`;
+
+      return `
+        <article class="card-enter rounded-2xl border border-violet-300/20 bg-slate-950/55 p-5" data-recommendation-id="${bookmark.id}">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-lg font-bold text-white">${safeTitle}</h3>
+            <div class="flex items-center gap-2">${categoryBadge(bookmark.category)}<span class="rounded-full bg-violet-400 px-3 py-1 text-xs font-bold text-violet-950">⏱️ ${minutes} 分鐘</span></div>
+          </div>
+          <div class="mb-4 flex flex-wrap gap-2">${tags}</div>
+          <p class="mb-5 whitespace-pre-line text-sm leading-7 text-slate-300">${safeSummary}</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="grid h-11 place-items-center rounded-xl bg-cyan-400 text-sm font-bold text-slate-950 transition hover:bg-cyan-300">立即開啟</a>
+            <button type="button" class="recommendation-archive h-11 rounded-xl border border-emerald-300/20 bg-emerald-400/10 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20" data-id="${bookmark.id}">已看完（封存）</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function getBackendErrorMessage(data, fallback) {
+      if (!data) return fallback;
+      if (typeof data.detail === "string") return data.detail;
+      if (Array.isArray(data.detail)) {
+        return data.detail
+          .map(item => item.msg || item.detail || JSON.stringify(item))
+          .join("；");
+      }
+      if (typeof data.detail === "object") return JSON.stringify(data.detail);
+      if (typeof data.message === "string") return data.message;
+      return fallback;
+    }
+
+    async function loadBookmarks() {
+      elements.loading.classList.remove("hidden");
+      elements.list.classList.add("hidden");
+      elements.empty.classList.add("hidden");
+
+      try {
+        const categoryQuery = selectedCategory === "全部"
+          ? ""
+          : `?category=${encodeURIComponent(selectedCategory)}`;
+        const response = await fetch(`${API_BASE}/bookmarks${categoryQuery}`);
+        if (!response.ok) {
+          let data = null;
+          try { data = await response.json(); } catch (_) {}
+          throw new Error(getBackendErrorMessage(data, `無法讀取收藏清單（HTTP ${response.status}）`));
+        }
+
+        const bookmarks = await response.json();
+        elements.loading.classList.add("hidden");
+        elements.list.classList.remove("hidden");
+
+        if (!Array.isArray(bookmarks) || bookmarks.length === 0) {
+          elements.list.innerHTML = "";
+          elements.count.classList.add("hidden");
+          elements.empty.querySelector("p").textContent = selectedCategory === "全部"
+            ? "太棒了！你的收藏夾已清空"
+            : `「${selectedCategory}」分類目前沒有未讀收藏`;
+          elements.empty.classList.remove("hidden");
+          return;
+        }
+
+        elements.count.textContent = `${bookmarks.length} 筆未讀`;
+        elements.count.classList.remove("hidden");
+        elements.empty.classList.add("hidden");
+        elements.list.innerHTML = bookmarks.map(createBookmarkCard).join("");
+      } catch (error) {
+        elements.loading.classList.add("hidden");
+        elements.list.classList.remove("hidden");
+        elements.list.innerHTML = `
+          <div class="col-span-full rounded-2xl border border-rose-400/20 bg-rose-400/10 px-5 py-8 text-center text-sm text-rose-200">
+            無法連線到後端：${escapeHtml(error.message)}（後端位址：${escapeHtml(API_BASE)}）
+          </div>
+        `;
+      }
+    }
+
+    elements.form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const url = elements.urlInput.value.trim();
+      const title = elements.titleInput.value.trim();
+      if (!url) return;
+
+      elements.collectButton.disabled = true;
+      elements.collectButton.innerHTML = `
+        <span class="inline-flex items-center gap-2">
+          <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle class="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M12 3a9 9 0 0 1 9 9h-4a5 5 0 0 0-5-5V3z"></path>
+          </svg>
+          處理中
+        </span>
+      `;
+      elements.formMessage.textContent = "正在萃取內容並請 AI 分析...";
+      elements.formMessage.className = "mt-3 min-h-5 text-sm text-cyan-300";
+
+      try {
+        const response = await fetch(`${API_BASE}/collect`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, title })
+        });
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(getBackendErrorMessage(data, "收納失敗"));
+
+        elements.form.reset();
+        elements.formMessage.textContent = "收納成功！清單已更新。";
+        elements.formMessage.className = "mt-3 min-h-5 text-sm text-emerald-300";
+        await loadBookmarks();
+      } catch (error) {
+        elements.formMessage.textContent = `收納失敗：${error.message}`;
+        elements.formMessage.className = "mt-3 min-h-5 text-sm text-rose-300";
+      } finally {
+        elements.collectButton.disabled = false;
+        elements.collectButton.textContent = "收納";
+      }
+    });
+
+    elements.categoryFilters.addEventListener("click", event => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      selectedCategory = button.dataset.category;
+      updateCategoryFilterButtons();
+      loadBookmarks();
+    });
+
+    elements.list.addEventListener("click", async event => {
+      const button = event.target.closest(".archive-button");
+      if (!button) return;
+
+      const id = button.dataset.id;
+      const card = button.closest("[data-bookmark-id]");
+      button.disabled = true;
+      button.textContent = "封存中...";
+
+      try {
+        const response = await fetch(`${API_BASE}/bookmarks/${id}/archive`, {
+          method: "PATCH"
+        });
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(getBackendErrorMessage(data, "封存失敗"));
+        }
+
+        card.classList.add("card-remove");
+        setTimeout(() => {
+          card.remove();
+
+          const remainingCards = elements.list.querySelectorAll("[data-bookmark-id]").length;
+
+          if (remainingCards === 0) {
+            elements.count.classList.add("hidden");
+            elements.empty.querySelector("p").textContent = selectedCategory === "全部"
+              ? "太棒了！你的收藏夾已清空"
+              : `「${selectedCategory}」分類目前沒有未讀收藏`;
+            elements.empty.classList.remove("hidden");
+          } else {
+            elements.count.textContent = `${remainingCards} 筆未讀`;
+          }
+        }, 320);
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = "已看完（封存）";
+        alert(`封存失敗：${error.message}`);
+      }
+    });
+
+    elements.recommendButton.addEventListener("click", async () => {
+      const availableMinutes = elements.availableMinutes.value;
+      elements.recommendButton.disabled = true;
+      elements.recommendButton.textContent = "Agent 正在思考...";
+      elements.recommendationResult.innerHTML = `
+        <div class="rounded-2xl border border-violet-300/15 bg-violet-400/5 px-5 py-4 text-sm text-violet-200">
+          Agent 正在分析你的空檔與未讀收藏...
+        </div>
+      `;
+
+      try {
+        const response = await fetch(`${API_BASE}/recommend?available_minutes=${encodeURIComponent(availableMinutes)}`);
+        let data = null;
+        try { data = await response.json(); } catch (_) {}
+        if (!response.ok) throw new Error(getBackendErrorMessage(data, `推薦失敗（HTTP ${response.status}）`));
+
+        const reason = escapeHtml(data.reason || "Agent 已完成分析。");
+        const recommendations = Array.isArray(data.recommended) ? data.recommended : [];
+
+        if (recommendations.length === 0) {
+          elements.recommendationResult.innerHTML = `
+            <div class="rounded-2xl border border-cyan-300/15 bg-cyan-400/5 px-5 py-5">
+              <p class="font-semibold text-cyan-200">🧠 Agent 思考結果</p>
+              <p class="mt-2 text-sm text-slate-300">${reason}</p>
+            </div>
+          `;
+          return;
+        }
+
+        elements.recommendationResult.innerHTML = `
+          <div class="mb-3 rounded-2xl border border-violet-300/15 bg-violet-400/5 px-5 py-4">
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-violet-300">Agent 思考與推薦理由</p>
+            <p class="mt-2 text-sm leading-6 text-slate-200">${reason}</p>
+          </div>
+          <div class="grid gap-4 lg:grid-cols-2">
+            ${recommendations.map(createRecommendationCard).join("")}
+          </div>
+        `;
+      } catch (error) {
+        elements.recommendationResult.innerHTML = `
+          <div class="rounded-2xl border border-rose-400/20 bg-rose-400/10 px-5 py-4 text-sm text-rose-200">
+            推薦失敗：${escapeHtml(error.message)}
+          </div>
+        `;
+      } finally {
+        elements.recommendButton.disabled = false;
+        elements.recommendButton.textContent = "讓 AI 幫我挑";
+      }
+    });
+
+    elements.recommendationResult.addEventListener("click", async event => {
+      const button = event.target.closest(".recommendation-archive");
+      if (!button) return;
+
+      const id = button.dataset.id;
+      const card = button.closest("[data-recommendation-id]");
+      button.disabled = true;
+      button.textContent = "封存中...";
+
+      try {
+        const response = await fetch(`${API_BASE}/bookmarks/${id}/archive`, { method: "PATCH" });
+        if (!response.ok) {
+          let data = null;
+          try { data = await response.json(); } catch (_) {}
+          throw new Error(getBackendErrorMessage(data, "封存失敗"));
+        }
+
+        card.classList.add("card-remove");
+        setTimeout(() => {
+          card.remove();
+          if (!elements.recommendationResult.querySelector("[data-recommendation-id]")) {
+            elements.recommendationResult.innerHTML = `
+              <div class="rounded-2xl border border-emerald-300/15 bg-emerald-400/5 px-5 py-4 text-sm text-emerald-200">
+                已封存推薦內容。太棒了，繼續清掉下一個空檔！
+              </div>
+            `;
+          }
+        }, 320);
+        await loadBookmarks();
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = "已看完（封存）";
+        alert(`封存失敗：${error.message}`);
+      }
+    });
+
+    elements.calendarRecommendButton.addEventListener("click", async () => {
+      elements.calendarRecommendButton.disabled = true;
+      elements.calendarRecommendButton.textContent = "正在讀取行事曆...";
+      elements.recommendationResult.innerHTML = `
+        <div class="rounded-2xl border border-emerald-300/15 bg-emerald-400/5 px-5 py-4 text-sm text-emerald-100">
+          正在讀取今天的行程並計算空檔...
+        </div>
+      `;
+
+      try {
+        const response = await fetch(`${API_BASE}/recommend/calendar`);
+        let data = null;
+        try { data = await response.json(); } catch (_) {}
+        if (!response.ok) throw new Error(getBackendErrorMessage(data, `行事曆推薦失敗（HTTP ${response.status}）`));
+
+        const calendarInfo = data.calendar_info || {};
+        const recommendations = Array.isArray(data.recommended) ? data.recommended : [];
+        const reason = escapeHtml(data.reason || "Agent 已完成分析。");
+        const currentContextTitle = calendarInfo.current_event_title;
+        let eventDescription;
+        if (calendarInfo.error) {
+          eventDescription = calendarInfo.error;
+        } else if (calendarInfo.is_current_event) {
+          eventDescription = `目前行程「${currentContextTitle || "行程"}」剩餘 ${calendarInfo.free_minutes} 分鐘`;
+          if (calendarInfo.next_event_title && calendarInfo.next_event_time) {
+            const nextEventTime = new Date(calendarInfo.next_event_time);
+            const formattedNextTime = new Intl.DateTimeFormat("zh-TW", {
+              timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hour12: false
+            }).format(nextEventTime);
+            eventDescription += `；下一個行程：${calendarInfo.next_event_title}，${formattedNextTime} 開始`;
+          }
+        } else if (calendarInfo.next_event_title && calendarInfo.next_event_time) {
+          const eventTime = new Date(calendarInfo.next_event_time);
+          const formattedTime = new Intl.DateTimeFormat("zh-TW", {
+            timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hour12: false
+          }).format(eventTime);
+          eventDescription = `下一個行程：${calendarInfo.next_event_title}，${formattedTime} 開始；目前空檔 ${calendarInfo.free_minutes} 分鐘`;
+        } else {
+          eventDescription = `今天沒有後續行程；目前以 ${calendarInfo.free_minutes} 分鐘空檔安排`;
+        }
+
+        elements.recommendationResult.innerHTML = `
+          <div class="mb-3 rounded-2xl border border-emerald-300/20 bg-emerald-400/10 px-5 py-4">
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">📅 真實行事曆空檔</p>
+            ${currentContextTitle ? `<span class="mb-3 mt-2 inline-flex rounded-full border border-amber-300/30 bg-amber-300/15 px-3 py-1.5 text-sm font-bold text-amber-100">🎯 目前情境：${escapeHtml(currentContextTitle)}</span>` : ""}
+            <p class="mt-2 text-sm font-semibold leading-6 text-emerald-50">${escapeHtml(eventDescription)}</p>
+          </div>
+          <div class="mb-3 rounded-2xl border border-cyan-300/15 bg-cyan-400/5 px-5 py-4">
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">Agent 思考與推薦理由</p>
+            <p class="mt-2 text-sm leading-6 text-slate-200">${reason}</p>
+          </div>
+          ${recommendations.length
+            ? `<div class="grid gap-4 lg:grid-cols-2">${recommendations.map(createRecommendationCard).join("")}</div>`
+            : `<div class="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 text-sm text-slate-300">目前沒有適合這段空檔的未讀收藏。</div>`}
+        `;
+      } catch (error) {
+        elements.recommendationResult.innerHTML = `
+          <div class="rounded-2xl border border-rose-400/20 bg-rose-400/10 px-5 py-4 text-sm text-rose-200">
+            行事曆推薦失敗：${escapeHtml(error.message)}
+          </div>
+        `;
+      } finally {
+        elements.calendarRecommendButton.disabled = false;
+        elements.calendarRecommendButton.textContent = "📅 讀取真實行事曆並推薦";
+      }
+    });
+
+    loadBookmarks();
+  </script>
+</body>
+</html>
